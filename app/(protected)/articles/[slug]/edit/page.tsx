@@ -47,30 +47,29 @@ export default function EditArticlePage({ params }: PageProps) {
   }, [slug]);
 
   const handleSubmit = async (data: {
-  title: string;
-  slug: string;
-  content: string;
-  imageUrl?: string;
-  categoryId: string;
-  published: boolean;
-}) => {
-  if (!session?.user?.accessToken || !article)
-    throw new Error("Не авторизован");
+    title: string;
+    slug: string;
+    content: string;
+    imageUrl?: string;
+    categoryId: string;
+    published: boolean;
+  }) => {
+    if (!session?.user?.accessToken || !article)
+      throw new Error("Не авторизован");
 
-  const payload = {
-    ...data,
-    // Send null explicitly so the backend clears the cover image
-    imageUrl: data.imageUrl?.trim() || null,
+    const payload = {
+      ...data,
+      imageUrl: data.imageUrl?.trim() || undefined,
+    };
+
+    const updated = await updateArticle(
+      article.id,
+      payload,
+      session.user.accessToken,
+    );
+    toast.success("Статья успешно обновлена!");
+    router.push(`/articles/${updated.slug}`);
   };
-
-  const updated = await updateArticle(
-    article.id,
-    payload,
-    session.user.accessToken,
-  );
-  toast.success("Статья успешно обновлена!");
-  router.push(`/articles/${updated.slug}`);
-};
 
   if (isLoading) {
     return (

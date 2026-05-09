@@ -1,9 +1,5 @@
-export { auth as middleware } from '@/lib/auth'
+export { auth as middleware } from "@/lib/auth";
 
 export const config = {
-  matcher: [
-    '/dashboard/:path*',
-    '/articles/new',
-    '/articles/:slug/edit',
-  ],
-}
+  matcher: ["/dashboard/:path*", "/articles/new", "/articles/:slug/edit"],
+};
