@@ -1,84 +1,110 @@
-'use client'
+"use client";
 
-import { useState, useEffect, useCallback } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
-import { Search } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArticleCard } from '@/components/article-card'
-import { SkeletonCard } from '@/components/skeleton-card'
-import { EmptyState } from '@/components/empty-state'
-import { Pagination } from '@/components/pagination'
-import { getArticles, getCategories } from '@/lib/api'
-import type { Article, Category } from '@/types'
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArticleCard } from "@/components/article-card";
+import { SkeletonCard } from "@/components/skeleton-card";
+import { EmptyState } from "@/components/empty-state";
+import { Pagination } from "@/components/pagination";
+import { getArticles, getCategories } from "@/lib/api";
+import type { Article, Category } from "@/types";
 
 export default function ArticlesPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ArticlesContent />
+    </Suspense>
+  );
+}
 
-  const [isLoading, setIsLoading] = useState(true)
-  const [articles, setArticles] = useState<Article[]>([])
-  const [total, setTotal] = useState(0)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '')
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all')
-  const [currentPage, setCurrentPage] = useState(Number(searchParams.get('page')) || 1)
+function ArticlesContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const ARTICLES_PER_PAGE = 10
+  const [isLoading, setIsLoading] = useState(true);
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [total, setTotal] = useState(0);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [searchQuery, setSearchQuery] = useState(
+    searchParams.get("search") || "",
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    searchParams.get("category") || "all",
+  );
+  const [currentPage, setCurrentPage] = useState(
+    Number(searchParams.get("page")) || 1,
+  );
 
-  const fetchArticles = useCallback(async (page: number, search: string, category: string) => {
-    setIsLoading(true)
-    try {
-      const data = await getArticles(page, search || undefined, category !== 'all' ? category : undefined)
-      setArticles(data.data)
-      setTotal(data.total)
-    } catch {
-      setArticles([])
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+  const ARTICLES_PER_PAGE = 10;
+
+  const fetchArticles = useCallback(
+    async (page: number, search: string, category: string) => {
+      setIsLoading(true);
+      try {
+        const data = await getArticles(
+          page,
+          search || undefined,
+          category !== "all" ? category : undefined,
+        );
+        setArticles(data.data);
+        setTotal(data.total);
+      } catch {
+        setArticles([]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(() => {})
-  }, [])
+    getCategories()
+      .then(setCategories)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
-    fetchArticles(currentPage, searchQuery, selectedCategory)
-  }, [currentPage, searchQuery, selectedCategory, fetchArticles])
+    fetchArticles(currentPage, searchQuery, selectedCategory);
+  }, [currentPage, searchQuery, selectedCategory, fetchArticles]);
 
   const updateURL = (params: Record<string, string | number>) => {
-    const newParams = new URLSearchParams(searchParams.toString())
+    const newParams = new URLSearchParams(searchParams.toString());
     Object.entries(params).forEach(([key, value]) => {
-      if (value && value !== 'all' && value !== 1) {
-        newParams.set(key, String(value))
+      if (value && value !== "all" && value !== 1) {
+        newParams.set(key, String(value));
       } else {
-        newParams.delete(key)
+        newParams.delete(key);
       }
-    })
-    router.push(`/articles?${newParams.toString()}`, { scroll: false })
-  }
+    });
+    router.push(`/articles?${newParams.toString()}`, { scroll: false });
+  };
 
   const handleSearchChange = (value: string) => {
-    setSearchQuery(value)
-    setCurrentPage(1)
-    updateURL({ search: value, page: 1, category: selectedCategory })
-  }
+    setSearchQuery(value);
+    setCurrentPage(1);
+    updateURL({ search: value, page: 1, category: selectedCategory });
+  };
 
   const handleCategoryChange = (value: string) => {
-    setSelectedCategory(value)
-    setCurrentPage(1)
-    updateURL({ category: value, page: 1, search: searchQuery })
-  }
+    setSelectedCategory(value);
+    setCurrentPage(1);
+    updateURL({ category: value, page: 1, search: searchQuery });
+  };
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page)
-    updateURL({ page, category: selectedCategory, search: searchQuery })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+    setCurrentPage(page);
+    updateURL({ page, category: selectedCategory, search: searchQuery });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-  const totalPages = Math.ceil(total / ARTICLES_PER_PAGE)
-  const allCategories = [{ id: 'all', name: 'Все', slug: 'all' }, ...categories]
+  const totalPages = Math.ceil(total / ARTICLES_PER_PAGE);
+  const allCategories = [
+    { id: "all", name: "Все", slug: "all" },
+    ...categories,
+  ];
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -126,19 +152,23 @@ export default function ArticlesPage() {
               <ArticleCard key={article.id} article={article} />
             ))}
           </div>
-          <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
         </>
       ) : (
         <EmptyState
           icon="search"
           title="Статей пока нет"
           description={
-            searchQuery || selectedCategory !== 'all'
-              ? 'Попробуйте изменить фильтры или поисковый запрос'
-              : 'Будьте первым, кто напишет статью!'
+            searchQuery || selectedCategory !== "all"
+              ? "Попробуйте изменить фильтры или поисковый запрос"
+              : "Будьте первым, кто напишет статью!"
           }
         />
       )}
     </div>
-  )
+  );
 }
